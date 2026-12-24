@@ -41,6 +41,10 @@ local default_config = {
 }
 
 local default_request_bodies = {
+  llamacpp = {
+    max_tokens = 32,
+    temperature = 0,
+  },
   ollama = {
     options = {
       temperature = 0.2,
@@ -94,6 +98,15 @@ function M.setup(opts)
 
   local config = vim.tbl_deep_extend("force", default_config, opts or {})
 
+  -- Mellum has no hosted HF Inference deployment. Keep existing custom endpoints and models.
+  local model = os.getenv("LLM_NVIM_MODEL") or config.model
+  if not (opts and opts.backend) and not config.url and not os.getenv("LLM_NVIM_URL") and model == default_config.model then
+    config.backend = "llamacpp"
+  end
+  if config.backend == "llamacpp" and not config.url then
+    config.url = "http://127.0.0.1:8080"
+  end
+
   if config.backend ~= "huggingface" and config.backend ~= "tgi" then
     local def_req_body = default_request_bodies[config.backend] or {}
     if opts and opts.request_body ~= nil then
@@ -103,7 +116,7 @@ function M.setup(opts)
     end
   end
 
-  if config.api_token == nil then
+  if config.api_token == nil and config.backend ~= "llamacpp" then
     config.api_token = M.get_token()
   end
 

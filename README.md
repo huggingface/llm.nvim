@@ -8,10 +8,11 @@ Formerly **hfcc.nvim**.
 
 ![demonstration use of llm.nvim](assets/llm_nvim_demo.gif)
 
-> [!NOTE]
-> When using the Inference API, you will probably encounter some limitations. Subscribe to the *PRO* plan to avoid getting rate limited in the free tier.
->
-> https://huggingface.co/pricing#pro
+The default setup expects a local llama.cpp server with [Mellum Q8](https://huggingface.co/JetBrains/Mellum-4b-base-gguf). Start it before requesting completions.
+
+```sh
+llama-server -hf JetBrains/Mellum-4b-base-gguf:Q8_0 --alias JetBrains/Mellum-4b-base --host 127.0.0.1 --port 8080
+```
 
 ## Features
 
@@ -35,7 +36,7 @@ The prompt sent to the model will always be sized to fit within the context wind
 
 **llm.nvim** can interface with multiple backends hosting models.
 
-You can override the url of the backend with the `LLM_NVIM_URL` environment variable. If url is `nil`, it will default to the Inference API's [default url](https://github.com/huggingface/llm-ls/blob/8926969265990202e3b399955364cc090df389f4/crates/custom-types/src/llm_ls.rs#L8)
+Set `LLM_NVIM_URL` to override the backend URL. With no backend or URL configured, Mellum uses local llama.cpp. Other models retain the Hugging Face backend. Explicitly select a backend when configuring a custom endpoint. The llama.cpp backend only forwards an API token when you set `api_token` explicitly.
 
 When `api_token` is set, it will be passed as a header: `Authorization: Bearer <api_token>`.
 
@@ -59,7 +60,7 @@ When `api_token` is set, it will be passed as a header: `Authorization: Bearer <
     1. Set the `LLM_NVIM_MODEL` environment variable
     2. Pass `model = <model identifier>` in plugin opts
 
-Note: the `model`'s value will be appended to the url like so : `{url}/model/{model}` as this is how we route requests to the right model.
+Note: the `model`'s value will be appended to the url like so : `{url}/models/{model}` as this is how we route requests to the right model.
 
 #### [Ollama](https://ollama.com/)
 
@@ -326,17 +327,10 @@ local llm = require('llm')
 llm.setup({
   api_token = nil, -- cf Install paragraph
   model = "JetBrains/Mellum-4b-base", -- the model ID, behavior depends on backend
-  backend = "huggingface", -- backend ID, "huggingface" | "ollama" | "openai" | "tgi"
-  url = nil, -- the http url of the backend
-  tokens_to_clear = { "<|endoftext|>" }, -- tokens to remove from the model's output
-  -- parameters that are added to the request body, values are arbitrary, you can set any field:value pair here it will be passed as is to the backend
-  request_body = {
-    parameters = {
-      max_new_tokens = 60,
-      temperature = 0.2,
-      top_p = 0.95,
-    },
-  },
+  backend = "llamacpp", -- "llamacpp" | "huggingface" | "ollama" | "openai" | "tgi"
+  url = "http://127.0.0.1:8080",
+  tokens_to_clear = { "<|endoftext|>" },
+  request_body = { max_tokens = 32, temperature = 0 },
   -- set this if the model supports fill in the middle
   fim = {
     enabled = true,
