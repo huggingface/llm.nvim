@@ -125,7 +125,7 @@ function M.get_completions(callback)
   params.tokensToClear = config.get().tokens_to_clear
   params.apiToken = config.get().api_token
   params.fim = config.get().fim
-  local tokenizerConfig = config.get().tokenizer
+  local tokenizerConfig = config.get_tokenizer(params.model)
   if tokenizerConfig ~= nil and tokenizerConfig.repository ~= nil and tokenizerConfig.api_token == nil then
     tokenizerConfig.api_token = config.get_token()
   end
@@ -242,7 +242,10 @@ function M.setup()
     api.nvim_create_autocmd("VimLeavePre", {
       group = augroup,
       callback = function()
-        lsp.stop_client(client_id)
+        local client = lsp.get_client_by_id(client_id)
+        if client then
+          client:stop()
+        end
       end,
     })
   end
