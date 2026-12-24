@@ -1,7 +1,7 @@
 ---@class llm_config
 local default_config = {
   api_token = nil,
-  model = "bigcode/starcoder2-15b",
+  model = "JetBrains/Mellum-4b-base",
   backend = "huggingface",
   url = nil,
   tokens_to_clear = { "<|endoftext|>" },
@@ -30,7 +30,7 @@ local default_config = {
     host = nil,
     port = nil,
     cmd_env = nil,
-    version = "0.5.3",
+    version = "0.5.4",
   },
   tokenizer = nil,
   context_window = 1024,
@@ -56,6 +56,14 @@ local default_request_bodies = {
 local M = {
   config = nil,
 }
+
+function M.get_tokenizer(model)
+  local tokenizer = M.get().tokenizer
+  if tokenizer == nil and model == default_config.model then
+    return { repository = model }
+  end
+  return tokenizer or nil
+end
 
 function M.get_token()
   local api_token = os.getenv("LLM_NVIM_HF_API_TOKEN")

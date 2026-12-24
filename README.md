@@ -86,6 +86,18 @@ Refer to Ollama's documentation on how to run ollama. Here is an example configu
 
 Note: `model`'s value will be added to the request body.
 
+#### Local Mellum with llama.cpp
+
+Start `llama-server` with a Mellum base GGUF and the alias `JetBrains/Mellum-4b-base`. The plugin uses the default model and FIM markers.
+
+```lua
+require("llm").setup({
+  backend = "llamacpp",
+  url = "http://127.0.0.1:8080",
+  request_body = { max_tokens = 32, temperature = 0 },
+})
+```
+
 #### Open AI
 
 ##### **backend = "openai"**
@@ -116,7 +128,8 @@ Refer to TGI's documentation on how to run TGI. Here is an example configuration
 
 ```lua
 {
-  model = "bigcode/starcoder",
+  backend = "tgi",
+  model = "JetBrains/Mellum-4b-base",
   url = "http://localhost:8080", -- llm-ls uses "/generate"
   -- cf https://huggingface.github.io/text-generation-inference/#/Text%20Generation%20Inference/generate
   request_body = {
@@ -130,7 +143,7 @@ Refer to TGI's documentation on how to run TGI. Here is an example configuration
 
 ### Models
 
-#### [Starcoder](https://huggingface.co/bigcode/starcoder)
+#### [Mellum](https://huggingface.co/JetBrains/Mellum-4b-base)
 
 ```lua
 {
@@ -141,10 +154,10 @@ Refer to TGI's documentation on how to run TGI. Here is an example configuration
     middle = "<fim_middle>",
     suffix = "<fim_suffix>",
   },
-  model = "bigcode/starcoder",
-  context_window = 8192,
+  model = "JetBrains/Mellum-4b-base",
+  context_window = 1024,
   tokenizer = {
-    repository = "bigcode/starcoder",
+    repository = "JetBrains/Mellum-4b-base",
   }
 }
 ```
@@ -210,11 +223,13 @@ Then reference **llm-ls**'s path in your configuration:
 
 **llm-ls** uses [**tokenizers**](https://github.com/huggingface/tokenizers) to make sure the prompt fits the `context_window`.
 
+The default Mellum model uses its Hub tokenizer automatically. If you select a different model, set its tokenizer explicitly. A missing tokenizer for other models uses byte counting.
+
 To configure it, you have a few options:
-* No tokenization, **llm-ls** will count the number of characters instead:
+* No tokenization, **llm-ls** will count UTF-8 bytes instead:
 ```lua
 {
-  tokenizer = nil,
+  tokenizer = false,
 }
 ```
 * from a local file on your disk:
@@ -310,7 +325,7 @@ local llm = require('llm')
 
 llm.setup({
   api_token = nil, -- cf Install paragraph
-  model = "bigcode/starcoder2-15b", -- the model ID, behavior depends on backend
+  model = "JetBrains/Mellum-4b-base", -- the model ID, behavior depends on backend
   backend = "huggingface", -- backend ID, "huggingface" | "ollama" | "openai" | "tgi"
   url = nil, -- the http url of the backend
   tokens_to_clear = { "<|endoftext|>" }, -- tokens to remove from the model's output
@@ -339,9 +354,9 @@ llm.setup({
     host = nil,
     port = nil,
     cmd_env = nil, -- or { LLM_LOG_LEVEL = "DEBUG" } to set the log level of llm-ls
-    version = "0.5.3",
+    version = "0.5.4",
   },
-  tokenizer = nil, -- cf Tokenizer paragraph
+  tokenizer = nil, -- automatic for Mellum, false disables downloads
   context_window = 1024, -- max number of tokens for the context window
   enable_suggestions_on_startup = true,
   enable_suggestions_on_files = "*", -- pattern matching syntax to enable suggestions on specific files, either a string or a list of strings
