@@ -120,6 +120,10 @@ function M.get_completions(callback)
   local params = lsp.util.make_position_params(0, encoding)
   params.model = utils.get_model()
   params.backend = config.get().backend
+  -- Older llm-ls versions only recognize the shared protocol name.
+  if params.backend == "vllm" or params.backend == "sglang" then
+    params.backend = "openai"
+  end
   params.url = utils.get_url()
   params.requestBody = config.get().request_body
   params.tokensToClear = config.get().tokens_to_clear
