@@ -40,7 +40,9 @@ Run `:LLMConfig` to switch profiles. Use `:LLMConfig vllm` or another profile na
 
 The picker queries `/v1/models` or Ollama's `/api/tags` using curl. If discovery is unavailable, you can enter a model manually. Use `:LLMModel org/model` to skip discovery. Switching models keeps the profile's FIM markers and explicit tokenizer settings. Use separate profiles for models that need different settings.
 
-Use `:LLMStatus` to check the active profile and model. Changes last for the current session.
+Use `:LLMStatus` to check the active profile and model. Changes last for the current session unless you run `:LLMConfigSave`. At startup, llm.nvim loads your Lua and environment settings first, then applies the saved selection. Use `:LLMConfig default` to return to your original settings for this session or `:LLMConfigReset` to forget the saved selection too.
+
+The file at `vim.fn.stdpath("state") .. "/llm.nvim/selection.json"` (usually `~/.local/state/nvim/llm.nvim/selection.json`) contains the profile name and any model override. Custom selections also store the backend and server URL in plain text. Keep sensitive URLs in named Lua profiles. The plugin never writes your Lua files or saves API tokens.
 
 Save frequently used configurations in Lua.
 
@@ -295,6 +297,8 @@ You can tune the way the suggestions behave:
 
 - `LLMConfig [profile]` opens the [profile picker](#switch-servers-in-neovim) or activates a profile directly
 - `LLMModel [id]` lists models on the active server or selects one directly
+- `LLMConfigSave` remembers the current profile and model for future sessions
+- `LLMConfigReset` clears the saved selection and restores your original settings
 - `LLMStatus` shows the active profile, backend and model
 - `LLMToggleAutoSuggest` enables/disables automatic "suggest-as-you-type" suggestions
 - `LLMSuggestion` is used to manually request a suggestion
