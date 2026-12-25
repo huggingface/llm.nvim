@@ -34,9 +34,34 @@ The prompt sent to the model will always be sized to fit within the context wind
 
 ## Configuration
 
+### Switch servers in Neovim
+
+Run `:LLMConfig` to switch profiles. Use `:LLMConfig vllm` or another profile name. Tab completes names. The built-in profiles are `llamacpp`, `vllm` and `sglang`. Use `:LLMModel` to enter a model name. Switching models keeps the profile's FIM markers and explicit tokenizer settings. Use separate profiles for models that need different settings.
+
+Use `:LLMStatus` to check the active profile and model. Changes last for the current session.
+
+Save frequently used configurations in Lua.
+
+```lua
+require("llm").setup({
+  profiles = {
+    workstation = {
+      backend = "vllm",
+      url = "http://127.0.0.1:9000",
+      model = "JetBrains/Mellum-4b-base",
+      context_window = 4096,
+    },
+  },
+})
+```
+
+Switch with `:LLMConfig workstation`. Profiles have independent inference settings. Keymaps, suggestion settings and the language server stay in place. Switching affects all buffers until you switch again or quit Neovim.
+
+The picker uses Neovim's built-in `vim.ui.select`. If you already use fzf-lua, `require("fzf-lua").register_ui_select()` enables fuzzy selection for this and other Neovim pickers.
+
 ### Backend
 
-Mellum defaults to local llama.cpp. For a custom URL, specify the backend too. The plugin honors `LLM_NVIM_URL` and `LLM_NVIM_MODEL`.
+Mellum defaults to local llama.cpp. For a custom URL, specify the backend too. The startup profile honors `LLM_NVIM_URL` and `LLM_NVIM_MODEL`. Named profiles use their own settings.
 
 For servers other than Hugging Face, provide `api_token` explicitly if the server requires authentication.
 
@@ -266,6 +291,9 @@ You can tune the way the suggestions behave:
 
 **llm.nvim** provides the following commands:
 
+- `LLMConfig [profile]` opens the [profile picker](#switch-servers-in-neovim) or activates a profile directly
+- `LLMModel [id]` sets a model for this session
+- `LLMStatus` shows the active profile, backend and model
 - `LLMToggleAutoSuggest` enables/disables automatic "suggest-as-you-type" suggestions
 - `LLMSuggestion` is used to manually request a suggestion
 

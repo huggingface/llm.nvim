@@ -32,7 +32,10 @@ local function stop_timer()
   end
 end
 
+local generation = 0
+
 local function cancel_request()
+  generation = generation + 1
   if M.request_id then
     llm_ls.cancel_request(M.request_id)
     M.request_id = nil
@@ -51,6 +54,7 @@ end
 
 function M.reject()
   M.cancel()
+  M.suggestion = nil
   if M.shown_suggestion ~= nil then
     llm_ls.reject_completion(M.shown_suggestion)
     M.shown_suggestion = nil
@@ -68,7 +72,13 @@ function M.schedule()
 end
 
 function M.lsp_suggest()
+  cancel_request()
+  local current = generation
   M.request_id = llm_ls.get_completions(function(err, result, context, _conf)
+    if current ~= generation then
+      return
+    end
+    M.request_id = nil
     if err ~= nil then
       vim.notify("[LLM] " .. err.message, vim.log.levels.ERROR)
       return
