@@ -40,11 +40,13 @@ local default_config = {
   disable_url_path_completion = false,
 }
 
+local local_servers = {
+  llamacpp = "http://127.0.0.1:8080",
+  vllm = "http://127.0.0.1:8000",
+  sglang = "http://127.0.0.1:30000",
+}
+
 local default_request_bodies = {
-  llamacpp = {
-    max_tokens = 32,
-    temperature = 0,
-  },
   ollama = {
     options = {
       temperature = 0.2,
@@ -103,20 +105,20 @@ function M.setup(opts)
   if not (opts and opts.backend) and not config.url and not os.getenv("LLM_NVIM_URL") and model == default_config.model then
     config.backend = "llamacpp"
   end
-  if config.backend == "llamacpp" and not config.url then
-    config.url = "http://127.0.0.1:8080"
-  end
-
-  if config.backend ~= "huggingface" and config.backend ~= "tgi" then
-    local def_req_body = default_request_bodies[config.backend] or {}
-    if opts and opts.request_body ~= nil then
-      config.request_body = vim.tbl_deep_extend("force", def_req_body, opts.request_body)
-    else
-      config.request_body = def_req_body
+  local local_url = local_servers[config.backend]
+  if local_url then
+    config.url = config.url or local_url
+    local defaults = { max_tokens = 32, temperature = 0 }
+    config.request_body = vim.tbl_deep_extend("force", defaults, (opts or {}).request_body or {})
+  elseif config.backend ~= "huggingface" then
+    local defaults = default_request_bodies[config.backend]
+    if not defaults then
+      error("[LLM] Unsupported backend: " .. tostring(config.backend))
     end
+    config.request_body = vim.tbl_deep_extend("force", defaults, (opts or {}).request_body or {})
   end
 
-  if config.api_token == nil and config.backend ~= "llamacpp" then
+  if config.api_token == nil and config.backend == "huggingface" then
     config.api_token = M.get_token()
   end
 

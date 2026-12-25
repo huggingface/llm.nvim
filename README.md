@@ -8,11 +8,13 @@ Formerly **hfcc.nvim**.
 
 ![demonstration use of llm.nvim](assets/llm_nvim_demo.gif)
 
-The default setup expects a local llama.cpp server with [Mellum Q8](https://huggingface.co/JetBrains/Mellum-4b-base-gguf). Start it before requesting completions.
+By default, llm.nvim runs completions locally. Start [Mellum Q8](https://huggingface.co/JetBrains/Mellum-4b-base-gguf) with llama.cpp before opening Neovim.
 
 ```sh
 llama-server -hf JetBrains/Mellum-4b-base-gguf:Q8_0 --alias JetBrains/Mellum-4b-base --host 127.0.0.1 --port 8080
 ```
+
+For hosted completions, [configure HF Inference](#inference-api) with a supported model via `router.huggingface.co`.
 
 ## Features
 
@@ -34,9 +36,9 @@ The prompt sent to the model will always be sized to fit within the context wind
 
 ### Backend
 
-**llm.nvim** can interface with multiple backends hosting models.
+Mellum defaults to local llama.cpp. For a custom URL, specify the backend too. The plugin honors `LLM_NVIM_URL` and `LLM_NVIM_MODEL`.
 
-Set `LLM_NVIM_URL` to override the backend URL. With no backend or URL configured, Mellum uses local llama.cpp. Other models retain the Hugging Face backend. Explicitly select a backend when configuring a custom endpoint. The llama.cpp backend only forwards an API token when you set `api_token` explicitly.
+For servers other than Hugging Face, provide `api_token` explicitly if the server requires authentication.
 
 When `api_token` is set, it will be passed as a header: `Authorization: Bearer <api_token>`.
 
@@ -46,7 +48,7 @@ When `api_token` is set, it will be passed as a header: `Authorization: Bearer <
 
 ##### **backend = "huggingface"**
 
-[API](https://huggingface.co/docs/api-inference/detailed_parameters#text-generation-task)
+Set `backend = "huggingface"` and `url = "https://router.huggingface.co/hf-inference"`. Choose a [model served by HF Inference](https://huggingface.co/models?inference_provider=hf-inference&pipeline_tag=text-generation) that supports your completion format.
 
 1. Create and get your API token from here https://huggingface.co/settings/tokens.
 
@@ -99,47 +101,37 @@ require("llm").setup({
 })
 ```
 
-#### Open AI
+#### [vLLM](https://docs.vllm.ai/en/stable/serving/online_serving/openai_compatible_server/)
 
-##### **backend = "openai"**
-
-Refer to Ollama's documentation on how to run ollama. Here is an example configuration:
-
-```lua
-{
-  model = "codellama",
-  url = "http://localhost:8000", -- llm-ls uses "/v1/completions"
-  -- cf https://github.com/abetlen/llama-cpp-python?tab=readme-ov-file#openai-compatible-web-server
-  request_body = {
-    temperature = 0.2,
-    top_p = 0.95,
-  }
-}
+```sh
+vllm serve JetBrains/Mellum-4b-base --host 127.0.0.1 --port 8000
 ```
 
-Note: `model`'s value will be added to the request body.
+```lua
+require("llm").setup({ backend = "vllm" })
+```
 
-#### [TGI](https://github.com/huggingface/text-generation-inference)
+#### [SGLang](https://docs.sglang.io/docs/basic_usage/openai_api_completions)
 
-##### **backend = "tgi"**
-
-[API](https://huggingface.github.io/text-generation-inference/#/Text%20Generation%20Inference/generate)
-
-Refer to TGI's documentation on how to run TGI. Here is an example configuration:
+```sh
+python3 -m sglang.launch_server --model-path JetBrains/Mellum-4b-base --host 127.0.0.1 --port 30000
+```
 
 ```lua
-{
-  backend = "tgi",
+require("llm").setup({ backend = "sglang" })
+```
+
+#### Other OpenAI-compatible servers
+
+Both examples use the OpenAI text completions API at `/v1/completions`. For another compatible server, set `backend = "openai"` and supply the base URL. Set `model` to the name served by your endpoint.
+
+```lua
+require("llm").setup({
+  backend = "openai",
+  url = "http://127.0.0.1:8000",
   model = "JetBrains/Mellum-4b-base",
-  url = "http://localhost:8080", -- llm-ls uses "/generate"
-  -- cf https://huggingface.github.io/text-generation-inference/#/Text%20Generation%20Inference/generate
-  request_body = {
-    parameters = {
-      temperature = 0.2,
-      top_p = 0.95,
-    }
-  }
-}
+  request_body = { max_tokens = 32, temperature = 0 },
+})
 ```
 
 ### Models
@@ -327,7 +319,7 @@ local llm = require('llm')
 llm.setup({
   api_token = nil, -- cf Install paragraph
   model = "JetBrains/Mellum-4b-base", -- the model ID, behavior depends on backend
-  backend = "llamacpp", -- "llamacpp" | "huggingface" | "ollama" | "openai" | "tgi"
+  backend = "llamacpp", -- "llamacpp" | "huggingface" | "ollama" | "openai" | "vllm" | "sglang"
   url = "http://127.0.0.1:8080",
   tokens_to_clear = { "<|endoftext|>" },
   request_body = { max_tokens = 32, temperature = 0 },
