@@ -2,6 +2,7 @@ local selection = require("llm.selection")
 
 ---@class llm_config
 local default_config = {
+  discover_local = true,
   api_token = nil,
   model = "JetBrains/Mellum-4b-base",
   backend = "huggingface",

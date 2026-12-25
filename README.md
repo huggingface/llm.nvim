@@ -36,13 +36,17 @@ The prompt sent to the model will always be sized to fit within the context wind
 
 ### Switch servers in Neovim
 
-Run `:LLMConfig` to switch profiles. Use `:LLMConfig vllm` or another profile name. Tab completes names. The built-in profiles are `llamacpp`, `vllm` and `sglang`. Use `:LLMModel` to list models on the active server. For authenticated endpoints, set `api_token` in a named profile and select that profile first.
+Run `:LLMConfig` to see models available on your machine. Pick a model to use it immediately. Open the picker again and choose **Save current selection for startup** to keep it. The picker also lets you switch profiles, change models on the active server, enter a custom URL or restore defaults.
+
+Each time you open the picker, llm.nvim checks `127.0.0.1` on ports 8080, 8000, 30000 and 1234 for OpenAI-compatible servers and 11434 for Ollama. Discovery only requests model lists. It sends no API tokens or code, bypasses proxies and ignores redirects. A listing does not verify which program owns the port. Choose a server you trust before sending code. Set `discover_local = false` in `setup()` to disable these checks.
+
+To skip discovery, use `:LLMConfig vllm` or another profile name. Tab completes names. The built-in profiles are `llamacpp`, `vllm` and `sglang`. Use `:LLMModel` to list models on the active server. For authenticated endpoints, set `api_token` in a named profile and select that profile first.
 
 The picker queries `/v1/models` or Ollama's `/api/tags` using curl. If discovery is unavailable, you can enter a model manually. Use `:LLMModel org/model` to skip discovery. Switching models keeps the profile's FIM markers and explicit tokenizer settings. Use separate profiles for models that need different settings.
 
 Use `:LLMStatus` to check the active profile and model. Changes last for the current session unless you run `:LLMConfigSave`. At startup, llm.nvim loads your Lua and environment settings first, then applies the saved selection. Use `:LLMConfig default` to return to your original settings for this session or `:LLMConfigReset` to forget the saved selection too.
 
-The file at `vim.fn.stdpath("state") .. "/llm.nvim/selection.json"` (usually `~/.local/state/nvim/llm.nvim/selection.json`) contains the profile name and any model override. Custom selections also store the backend and server URL in plain text. Keep sensitive URLs in named Lua profiles. The plugin never writes your Lua files or saves API tokens.
+The file at `vim.fn.stdpath("state") .. "/llm.nvim/selection.json"` (usually `~/.local/state/nvim/llm.nvim/selection.json`) contains the profile name and any model override. Custom and discovered selections also store the backend and server URL in plain text. Keep sensitive URLs in named Lua profiles. The plugin never writes your Lua files or saves API tokens.
 
 Save frequently used configurations in Lua.
 
