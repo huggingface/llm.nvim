@@ -123,7 +123,7 @@ local function pick_profile()
       prompt = "LLM profile (current: " .. config.describe() .. ")",
       format_item = function(item)
         if type(item) == "table" then
-          return item.label
+          return item.label or ("Local %s  ·  %s"):format(item.url:gsub("^http://", ""), item.model)
         end
         return config.describe(item)
       end,
@@ -133,12 +133,18 @@ local function pick_profile()
       end
       if type(item) == "table" and item.run then
         item.run()
+      elseif type(item) == "table" then
+        activate("custom", item)
       else
         choose(item)
       end
     end)
   end
-  show({})
+  if current.discover_local then
+    models.discover(show)
+  else
+    show({})
+  end
 end
 
 function M.setup()

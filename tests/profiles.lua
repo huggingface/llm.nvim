@@ -14,6 +14,7 @@ vim.notify = function(message)
 end
 server.setup = function() end
 require("llm").setup({
+  discover_local = false,
   backend = "openai",
   api_token = "startup-token",
   tokenizer = false,
