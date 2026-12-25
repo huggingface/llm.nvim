@@ -30,7 +30,7 @@ local default_config = {
     host = nil,
     port = nil,
     cmd_env = nil,
-    version = "0.5.3",
+    version = "0.5.4",
   },
   tokenizer = nil,
   context_window = 1024,

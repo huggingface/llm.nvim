@@ -339,7 +339,7 @@ llm.setup({
     host = nil,
     port = nil,
     cmd_env = nil, -- or { LLM_LOG_LEVEL = "DEBUG" } to set the log level of llm-ls
-    version = "0.5.3",
+    version = "0.5.4",
   },
   tokenizer = nil, -- cf Tokenizer paragraph
   context_window = 1024, -- max number of tokens for the context window
