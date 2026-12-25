@@ -6,6 +6,8 @@ local llm_ls = require("llm.language_server")
 local M = { setup_done = false }
 
 local function create_cmds()
+  require("llm.picker").setup()
+
   vim.api.nvim_create_user_command("LLMToggleAutoSuggest", function()
     completion.toggle_suggestion()
   end, {})

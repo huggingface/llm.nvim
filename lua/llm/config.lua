@@ -92,39 +92,101 @@ function M.get_token()
   return api_token
 end
 
-function M.setup(opts)
-  if M.config then
-    vim.notify("[LLM] config is already set", vim.log.levels.WARN)
-    return M.config
-  end
+local profiles = {}
+local active = "default"
 
-  local config = vim.tbl_deep_extend("force", default_config, opts or {})
+local function resolve(opts, startup)
+  local config = vim.tbl_deep_extend("force", default_config, opts)
 
   -- Mellum has no hosted HF Inference deployment. Keep existing custom endpoints and models.
-  local model = os.getenv("LLM_NVIM_MODEL") or config.model
-  if not (opts and opts.backend) and not config.url and not os.getenv("LLM_NVIM_URL") and model == default_config.model then
+  if startup then
+    config.model = os.getenv("LLM_NVIM_MODEL") or config.model
+    config.url = os.getenv("LLM_NVIM_URL") or config.url
+  end
+  if not opts.backend and not config.url and config.model == default_config.model then
     config.backend = "llamacpp"
   end
   local local_url = local_servers[config.backend]
   if local_url then
     config.url = config.url or local_url
     local defaults = { max_tokens = 32, temperature = 0 }
-    config.request_body = vim.tbl_deep_extend("force", defaults, (opts or {}).request_body or {})
+    config.request_body = vim.tbl_deep_extend("force", defaults, opts.request_body or {})
   elseif config.backend ~= "huggingface" then
     local defaults = default_request_bodies[config.backend]
     if not defaults then
       error("[LLM] Unsupported backend: " .. tostring(config.backend))
     end
-    config.request_body = vim.tbl_deep_extend("force", defaults, (opts or {}).request_body or {})
+    config.request_body = vim.tbl_deep_extend("force", defaults, opts.request_body or {})
   end
 
-  if config.api_token == nil and config.backend == "huggingface" then
+  if config.api_token == nil and config.backend == "huggingface" and (startup or not config.url) then
     config.api_token = M.get_token()
   end
 
-  M.config = config
+  return config
+end
 
+-- Keep editor and LSP settings fixed while replacing the entire inference configuration.
+local inference_keys = {
+  "backend", "model", "url", "request_body", "api_token", "tokenizer", "fim", "tokens_to_clear",
+  "context_window", "tls_skip_verify_insecure", "disable_url_path_completion",
+}
+
+function M.setup(opts)
+  if M.config then
+    vim.notify("[LLM] config is already set", vim.log.levels.WARN)
+    return M.config
+  end
+  opts = opts or {}
+  profiles.default = resolve(opts, true)
+  for backend in pairs(local_servers) do
+    profiles[backend] = resolve({ backend = backend })
+  end
+  for name, profile in pairs(opts.profiles or {}) do
+    assert(name:match("^[%w_-]+$") and name ~= "default" and name ~= "custom", "[LLM] Invalid profile name: " .. name)
+    local resolved = resolve(profile)
+    assert(resolved.url or resolved.backend == "huggingface", "[LLM] Missing URL for profile " .. name)
+    profiles[name] = resolved
+  end
+  M.config = profiles.default
   return M.config
+end
+
+function M.profile_names()
+  local names = vim.tbl_keys(profiles)
+  table.sort(names)
+  table.insert(names, "custom")
+  return names
+end
+
+function M.describe(name)
+  name = name or active
+  local profile = name == active and M.config or profiles[name]
+  if not profile then
+    return "custom  ·  Enter an OpenAI-compatible URL and model"
+  end
+  local label = name == profile.backend and name or name .. " (" .. profile.backend .. ")"
+  return label .. "  ·  " .. profile.model
+end
+
+function M.activate(name, custom)
+  local profile = custom and resolve(custom) or profiles[name]
+  if not profile then
+    vim.notify("[LLM] Unknown profile: " .. name, vim.log.levels.ERROR)
+    return false
+  end
+  local next_config = vim.tbl_extend("force", {}, profiles.default)
+  for _, key in ipairs(inference_keys) do
+    next_config[key] = profile[key]
+  end
+  M.config = next_config
+  active = name
+  return true
+end
+
+function M.set_model(model)
+  -- A session override must never mutate the saved startup profile.
+  M.config = vim.tbl_extend("force", M.get(), { model = model })
 end
 
 function M.get()

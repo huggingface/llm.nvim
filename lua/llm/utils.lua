@@ -1,4 +1,3 @@
-local config = require("llm.config")
 local M = {}
 
 function M.string_after_delim(str, delimiter)
@@ -40,22 +39,6 @@ end
 
 function M.get_cursor_pos()
   return unpack(vim.api.nvim_win_get_cursor(0))
-end
-
-function M.get_model()
-  local model = os.getenv("LLM_NVIM_MODEL")
-  if model == nil then
-    model = config.get().model
-  end
-  return model
-end
-
-function M.get_url()
-  local model = os.getenv("LLM_NVIM_URL")
-  if model == nil then
-    model = config.get().url
-  end
-  return model
 end
 
 function M.ends_with(str, ending)
