@@ -8,10 +8,11 @@ Formerly **hfcc.nvim**.
 
 ![demonstration use of llm.nvim](assets/llm_nvim_demo.gif)
 
-> [!NOTE]
-> When using the Inference API, you will probably encounter some limitations. Subscribe to the *PRO* plan to avoid getting rate limited in the free tier.
->
-> https://huggingface.co/pricing#pro
+The default setup expects a local llama.cpp server with [Mellum Q8](https://huggingface.co/JetBrains/Mellum-4b-base-gguf). Start it before requesting completions.
+
+```sh
+llama-server -hf JetBrains/Mellum-4b-base-gguf:Q8_0 --alias JetBrains/Mellum-4b-base --host 127.0.0.1 --port 8080
+```
 
 ## Features
 
@@ -35,7 +36,7 @@ The prompt sent to the model will always be sized to fit within the context wind
 
 **llm.nvim** can interface with multiple backends hosting models.
 
-You can override the url of the backend with the `LLM_NVIM_URL` environment variable. If url is `nil`, it will default to the Inference API's [default url](https://github.com/huggingface/llm-ls/blob/8926969265990202e3b399955364cc090df389f4/crates/custom-types/src/llm_ls.rs#L8)
+Set `LLM_NVIM_URL` to override the backend URL. With no backend or URL configured, Mellum uses local llama.cpp. Other models retain the Hugging Face backend. Explicitly select a backend when configuring a custom endpoint. The llama.cpp backend only forwards an API token when you set `api_token` explicitly.
 
 When `api_token` is set, it will be passed as a header: `Authorization: Bearer <api_token>`.
 
@@ -59,7 +60,7 @@ When `api_token` is set, it will be passed as a header: `Authorization: Bearer <
     1. Set the `LLM_NVIM_MODEL` environment variable
     2. Pass `model = <model identifier>` in plugin opts
 
-Note: the `model`'s value will be appended to the url like so : `{url}/model/{model}` as this is how we route requests to the right model.
+Note: the `model`'s value will be appended to the url like so : `{url}/models/{model}` as this is how we route requests to the right model.
 
 #### [Ollama](https://ollama.com/)
 
@@ -85,6 +86,18 @@ Refer to Ollama's documentation on how to run ollama. Here is an example configu
 ```
 
 Note: `model`'s value will be added to the request body.
+
+#### Local Mellum with llama.cpp
+
+Start `llama-server` with a Mellum base GGUF and the alias `JetBrains/Mellum-4b-base`. The plugin uses the default model and FIM markers.
+
+```lua
+require("llm").setup({
+  backend = "llamacpp",
+  url = "http://127.0.0.1:8080",
+  request_body = { max_tokens = 32, temperature = 0 },
+})
+```
 
 #### Open AI
 
@@ -116,7 +129,8 @@ Refer to TGI's documentation on how to run TGI. Here is an example configuration
 
 ```lua
 {
-  model = "bigcode/starcoder",
+  backend = "tgi",
+  model = "JetBrains/Mellum-4b-base",
   url = "http://localhost:8080", -- llm-ls uses "/generate"
   -- cf https://huggingface.github.io/text-generation-inference/#/Text%20Generation%20Inference/generate
   request_body = {
@@ -130,7 +144,7 @@ Refer to TGI's documentation on how to run TGI. Here is an example configuration
 
 ### Models
 
-#### [Starcoder](https://huggingface.co/bigcode/starcoder)
+#### [Mellum](https://huggingface.co/JetBrains/Mellum-4b-base)
 
 ```lua
 {
@@ -141,10 +155,10 @@ Refer to TGI's documentation on how to run TGI. Here is an example configuration
     middle = "<fim_middle>",
     suffix = "<fim_suffix>",
   },
-  model = "bigcode/starcoder",
-  context_window = 8192,
+  model = "JetBrains/Mellum-4b-base",
+  context_window = 1024,
   tokenizer = {
-    repository = "bigcode/starcoder",
+    repository = "JetBrains/Mellum-4b-base",
   }
 }
 ```
@@ -210,11 +224,13 @@ Then reference **llm-ls**'s path in your configuration:
 
 **llm-ls** uses [**tokenizers**](https://github.com/huggingface/tokenizers) to make sure the prompt fits the `context_window`.
 
+The default Mellum model uses its Hub tokenizer automatically. If you select a different model, set its tokenizer explicitly. A missing tokenizer for other models uses byte counting.
+
 To configure it, you have a few options:
-* No tokenization, **llm-ls** will count the number of characters instead:
+* No tokenization, **llm-ls** will count UTF-8 bytes instead:
 ```lua
 {
-  tokenizer = nil,
+  tokenizer = false,
 }
 ```
 * from a local file on your disk:
@@ -310,18 +326,11 @@ local llm = require('llm')
 
 llm.setup({
   api_token = nil, -- cf Install paragraph
-  model = "bigcode/starcoder2-15b", -- the model ID, behavior depends on backend
-  backend = "huggingface", -- backend ID, "huggingface" | "ollama" | "openai" | "tgi"
-  url = nil, -- the http url of the backend
-  tokens_to_clear = { "<|endoftext|>" }, -- tokens to remove from the model's output
-  -- parameters that are added to the request body, values are arbitrary, you can set any field:value pair here it will be passed as is to the backend
-  request_body = {
-    parameters = {
-      max_new_tokens = 60,
-      temperature = 0.2,
-      top_p = 0.95,
-    },
-  },
+  model = "JetBrains/Mellum-4b-base", -- the model ID, behavior depends on backend
+  backend = "llamacpp", -- "llamacpp" | "huggingface" | "ollama" | "openai" | "tgi"
+  url = "http://127.0.0.1:8080",
+  tokens_to_clear = { "<|endoftext|>" },
+  request_body = { max_tokens = 32, temperature = 0 },
   -- set this if the model supports fill in the middle
   fim = {
     enabled = true,
@@ -341,7 +350,7 @@ llm.setup({
     cmd_env = nil, -- or { LLM_LOG_LEVEL = "DEBUG" } to set the log level of llm-ls
     version = "0.5.3",
   },
-  tokenizer = nil, -- cf Tokenizer paragraph
+  tokenizer = nil, -- automatic for Mellum, false disables downloads
   context_window = 1024, -- max number of tokens for the context window
   enable_suggestions_on_startup = true,
   enable_suggestions_on_files = "*", -- pattern matching syntax to enable suggestions on specific files, either a string or a list of strings
