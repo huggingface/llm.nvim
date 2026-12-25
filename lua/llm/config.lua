@@ -1,3 +1,5 @@
+local selection = require("llm.selection")
+
 ---@class llm_config
 local default_config = {
   api_token = nil,
@@ -149,6 +151,19 @@ function M.setup(opts)
     profiles[name] = resolved
   end
   M.config = profiles.default
+  local saved = selection.load()
+  if saved then
+    if saved.profile == "custom" then
+      M.activate("custom", { backend = saved.backend or "openai", url = saved.url, model = saved.model })
+    elseif profiles[saved.profile] then
+      M.activate(saved.profile)
+      if saved.model then
+        M.set_model(saved.model)
+      end
+    else
+      vim.notify("[LLM] Saved profile no longer exists. Using startup settings.", vim.log.levels.WARN)
+    end
+  end
   return M.config
 end
 
@@ -182,6 +197,18 @@ function M.activate(name, custom)
   M.config = next_config
   active = name
   return true
+end
+
+function M.save()
+  local value = { profile = active }
+  if active == "custom" then
+    value.backend = M.config.backend
+    value.url = M.config.url
+    value.model = M.config.model
+  elseif M.config.model ~= profiles[active].model then
+    value.model = M.config.model
+  end
+  return selection.save(value)
 end
 
 function M.set_model(model)

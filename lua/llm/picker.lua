@@ -82,8 +82,28 @@ local function choose(name)
   end)
 end
 
+local function save()
+  local ok, err = config.save()
+  if ok then
+    vim.notify("[LLM] Saved for startup: " .. config.describe())
+  else
+    vim.notify("[LLM] " .. err, vim.log.levels.ERROR)
+  end
+end
+
+local function reset()
+  local ok, err = require("llm.selection").clear()
+  if ok then
+    activate("default")
+  else
+    vim.notify("[LLM] " .. err, vim.log.levels.ERROR)
+  end
+end
+
 local actions = {
   { label = "Choose model on current server…", run = function() pick_model(config.get(), set_model) end },
+  { label = "Save current selection for startup", run = save },
+  { label = "Forget saved selection and restore defaults", run = reset },
 }
 
 local function pick_profile()
@@ -142,6 +162,8 @@ function M.setup()
     end
     pick_model(config.get(), set_model)
   end, { nargs = "?", desc = "Choose a model from the active server" })
+  vim.api.nvim_create_user_command("LLMConfigSave", save, { desc = "Remember the active profile and model" })
+  vim.api.nvim_create_user_command("LLMConfigReset", reset, { desc = "Forget the saved selection" })
   vim.api.nvim_create_user_command("LLMStatus", status, { desc = "Show the current LLM profile" })
 end
 
