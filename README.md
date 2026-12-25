@@ -36,7 +36,9 @@ The prompt sent to the model will always be sized to fit within the context wind
 
 ### Switch servers in Neovim
 
-Run `:LLMConfig` to switch profiles. Use `:LLMConfig vllm` or another profile name. Tab completes names. The built-in profiles are `llamacpp`, `vllm` and `sglang`. Use `:LLMModel` to enter a model name. Switching models keeps the profile's FIM markers and explicit tokenizer settings. Use separate profiles for models that need different settings.
+Run `:LLMConfig` to switch profiles. Use `:LLMConfig vllm` or another profile name. Tab completes names. The built-in profiles are `llamacpp`, `vllm` and `sglang`. Use `:LLMModel` to list models on the active server. For authenticated endpoints, set `api_token` in a named profile and select that profile first.
+
+The picker queries `/v1/models` or Ollama's `/api/tags` using curl. If discovery is unavailable, you can enter a model manually. Use `:LLMModel org/model` to skip discovery. Switching models keeps the profile's FIM markers and explicit tokenizer settings. Use separate profiles for models that need different settings.
 
 Use `:LLMStatus` to check the active profile and model. Changes last for the current session.
 
@@ -292,7 +294,7 @@ You can tune the way the suggestions behave:
 **llm.nvim** provides the following commands:
 
 - `LLMConfig [profile]` opens the [profile picker](#switch-servers-in-neovim) or activates a profile directly
-- `LLMModel [id]` sets a model for this session
+- `LLMModel [id]` lists models on the active server or selects one directly
 - `LLMStatus` shows the active profile, backend and model
 - `LLMToggleAutoSuggest` enables/disables automatic "suggest-as-you-type" suggestions
 - `LLMSuggestion` is used to manually request a suggestion

@@ -1,6 +1,7 @@
 local config = require("llm.config")
 local completion = require("llm.completion")
 
+local models = require("llm.models")
 local M = {}
 local request = 0
 
@@ -36,7 +37,27 @@ local function pick_model(profile, apply)
       end
     end)
   end
-  manual()
+
+  models.list(profile, function(names, reason)
+    if not valid() then
+      return
+    end
+    if #names == 0 then
+      return manual(reason)
+    end
+    local manual_index = #names + 1
+    names[manual_index] = "Enter model manually…"
+    vim.ui.select(names, { prompt = "Served model (" .. profile.backend .. ")" }, function(model, index)
+      if not valid() or not model then
+        return
+      end
+      if index == manual_index then
+        manual()
+      else
+        apply(model)
+      end
+    end)
+  end)
 end
 
 local function choose(name)
@@ -120,7 +141,7 @@ function M.setup()
       return set_model(args.args)
     end
     pick_model(config.get(), set_model)
-  end, { nargs = "?", desc = "Enter a model for the active server" })
+  end, { nargs = "?", desc = "Choose a model from the active server" })
   vim.api.nvim_create_user_command("LLMStatus", status, { desc = "Show the current LLM profile" })
 end
 

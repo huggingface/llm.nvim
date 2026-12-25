@@ -62,6 +62,9 @@ assert(selected.url == "http://127.0.0.1:30000")
 vim.cmd("LLMStatus")
 assert(last_message:find("sglang") and not last_message:find("token"))
 
+require("llm.models").list = function(_, callback)
+  callback({})
+end
 local answers = { "http://localhost:9002" }
 vim.ui.input = function(_, callback)
   callback(table.remove(answers, 1))
