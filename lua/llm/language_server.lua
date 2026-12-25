@@ -242,7 +242,10 @@ function M.setup()
     api.nvim_create_autocmd("VimLeavePre", {
       group = augroup,
       callback = function()
-        lsp.stop_client(client_id)
+        local client = lsp.get_client_by_id(client_id)
+        if client then
+          client:stop()
+        end
       end,
     })
   end
